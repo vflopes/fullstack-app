@@ -1,0 +1,112 @@
+services:
+  postgres:
+    restart: unless-stopped
+    shm_size: 128mb
+    image: postgres:18-bookworm
+    env_file:
+      - ./containers/postgres/.env.postgres
+    healthcheck:
+      interval: 30s
+      retries: 5
+      start_period: 20s
+      timeout: 5s
+      test:
+        - CMD-SHELL
+        - pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}
+    ports:
+      - "5432:5432"
+    networks:
+      - default
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./containers/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  api:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: ./containers/api.Containerfile
+    command: hypercorn --bind 0.0.0.0:8000 --certfile server.crt --keyfile server.key backend:app
+    ports:
+      - "8000:8000"
+    networks:
+      - default
+    depends_on:
+      - postgres
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+          ignore:
+            - .venv/
+            - node_modules/
+            - .git/
+
+        - action: rebuild
+          path: ./pyproject.toml
+
+  envoy:
+    restart: unless-stopped
+    command: envoy -c /etc/envoy/configs/dev.yaml --log-level info
+    build:
+      context: .
+      dockerfile: ./containers/envoy.Containerfile
+    volumes:
+      - ./containers/envoy:/etc/envoy/configs:ro
+    ports:
+      - "8080:8080"
+      - "9902:9902"
+    networks:
+      - default
+    depends_on:
+      - api
+
+  ory_kratos_migrate:
+    image: oryd/kratos:v25.4.0
+    env_file:
+      - ./containers/ory/.env.kratos
+    volumes:
+      - ./containers/ory:/etc/config/kratos:ro
+    command: -c /etc/config/kratos/kratos.yaml migrate sql -e --yes
+    restart: on-failure
+    networks:
+      - default
+
+  ory_kratos:
+    image: oryd/kratos:v25.4.0
+    command: serve -c /etc/config/kratos/kratos.yaml --dev --watch-courier
+    depends_on:
+      ory_kratos_migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./containers/ory/.env.kratos
+    volumes:
+      - ./containers/ory:/etc/config/kratos:ro
+    networks:
+      - default
+    ports:
+      - "4433:4433"
+      - "4434:4434"
+    restart: unless-stopped
+
+  mailslurper:
+    restart: unless-stopped
+    image: oryd/mailslurper:latest-smtps
+    ports:
+      - "4436:4436"
+      - "4437:4437"
+    networks:
+      - default
+
+networks:
+  default:
+    name: fullstack-app_default
+    driver: bridge
+
+volumes:
+  pgdata:
+    name: fullstack-app_pgdata
+    driver: local

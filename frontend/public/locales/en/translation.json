@@ -1,3 +1,12 @@
 {
-  "reCaptchaNotice": "This site is protected by reCAPTCHA and the Google <1>Privacy Policy</1> and <3>Terms of Service</3> apply."
+  "loading": "Loading...",
+  "reCaptchaNotice": "This site is protected by reCAPTCHA and the Google <1>Privacy Policy</1> and <3>Terms of Service</3> apply.",
+  "consent": {
+    "agreement": "I declare that I agree to the <PrivacyPolicyLink>Privacy Policy</PrivacyPolicyLink> and <TermsOfServiceLink>Terms of Service</TermsOfServiceLink>.",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service"
+  },
+  "errors": {
+    "unknownError": "Oh no! An unknown error occurred. Please try again later."
+  }
 }

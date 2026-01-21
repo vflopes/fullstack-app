@@ -29,6 +29,10 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    https: {
+      key: resolve(__dirname, "containers", "certs", "key.pem"),
+      cert: resolve(__dirname, "containers", "certs", "cert.pem"),
+    },
   },
   preview: {
     port: 3000,

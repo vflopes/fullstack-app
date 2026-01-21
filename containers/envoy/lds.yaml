@@ -13,13 +13,25 @@ resources:
               stat_prefix: ingress_https
               codec_type: AUTO
               http_filters:
+                - name: envoy.filters.http.cors
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.http.cors.v3.Cors
                 - name: envoy.router
                   typed_config:
                     "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
               route_config:
-                name: local_route
+                name: backend_route
                 virtual_hosts:
-                  - name: local_service
+                  - name: backend_services
+                    typed_per_filter_config:
+                      envoy.filters.http.cors:
+                        "@type": type.googleapis.com/envoy.extensions.filters.http.cors.v3.CorsPolicy
+                        allow_origin_string_match:
+                          - exact: "https://localhost:3000"
+                        allow_methods: "GET, POST, PUT, DELETE, OPTIONS"
+                        allow_headers: "content-type, authorization, x-recaptcha-token"
+                        allow_credentials: true
+                        max_age: "86400"
                     domains:
                       - "*"
                     routes:
@@ -32,7 +44,7 @@ resources:
                           path_separated_prefix: /auth/signup
                         route:
                           cluster: ory_kratos_cluster
-                          prefix_rewrite: /self-service/registration/browser
+                          prefix_rewrite: /self-service/registration
                       - match:
                           prefix: /
                         route:
@@ -45,6 +57,6 @@ resources:
               alpn_protocols: ["h2", "http/1.1"]
               tls_certificates:
                 - certificate_chain:
-                    filename: "/etc/envoy/server.crt"
+                    filename: "/etc/envoy/certs/cert.pem"
                   private_key:
-                    filename: "/etc/envoy/server.key"
+                    filename: "/etc/envoy/certs/key.pem"

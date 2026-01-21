@@ -9,6 +9,8 @@ const ReCaptchaNotice: React.FC = () => {
         This site is protected by reCAPTCHA and the Google&nbsp;
         <a
           href="https://policies.google.com/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
           className="text-primary underline underline-offset-4"
         >
           Privacy Policy
@@ -16,6 +18,8 @@ const ReCaptchaNotice: React.FC = () => {
         &nbsp;and&nbsp;
         <a
           href="https://policies.google.com/terms"
+          target="_blank"
+          rel="noopener noreferrer"
           className="text-primary underline underline-offset-4"
         >
           Terms of Service

@@ -39,7 +39,7 @@ resources:
                 address:
                   socket_address:
                     address: ory_kratos
-                    port_value: 4434
+                    port_value: 4433
     transport_socket:
       name: envoy.transport_sockets.tls
       typed_config:

@@ -19,13 +19,14 @@ import {
 import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/custom/password-input";
 import { Spinner } from "@/components/ui/spinner";
+import PrivacyPolicyAndTermsOfService from "../Consent/PrivacyPolicyAndTermsOfService.component";
 
 const RegistrationForm: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   const { t } = useTranslation(["user-management"]);
 
-  const form = useRegistrationForm();
+  const { form, isCreatingFlow } = useRegistrationForm();
 
   return (
     <Card className="py-6 px-4">
@@ -128,7 +129,24 @@ const RegistrationForm: React.FC = () => {
                         );
                       }}
                     />
-                    <ReCaptchaNotice />
+                    <form.Field
+                      name="consentGiven"
+                      children={(field) => {
+                        const invalid =
+                          field.state.meta.isTouched &&
+                          !field.state.meta.isValid;
+                        return (
+                          <Field data-invalid={invalid}>
+                            <PrivacyPolicyAndTermsOfService
+                              onConsentChange={field.handleChange}
+                            />
+                            {invalid && (
+                              <FieldError errors={field.state.meta.errors} />
+                            )}
+                          </Field>
+                        );
+                      }}
+                    />
                   </div>
                 </FieldGroup>
               </fieldset>
@@ -136,7 +154,7 @@ const RegistrationForm: React.FC = () => {
           />
         </form>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="flex flex-col space-y-4">
         <form.Subscribe
           selector={(state) => [state.canSubmit, state.isSubmitting]}
           children={([canSubmit, isSubmitting]) => (
@@ -145,7 +163,7 @@ const RegistrationForm: React.FC = () => {
                 type="submit"
                 form="registration-form"
                 className="w-full"
-                disabled={!canSubmit}
+                disabled={!canSubmit && !isCreatingFlow}
               >
                 {isSubmitting ? (
                   <>
@@ -158,6 +176,7 @@ const RegistrationForm: React.FC = () => {
             </Field>
           )}
         />
+        <ReCaptchaNotice />
       </CardFooter>
     </Card>
   );

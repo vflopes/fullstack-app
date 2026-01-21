@@ -1,4 +1,13 @@
 services:
+  certs_generator:
+    image: alpine/openssl:3.5.4
+    command: /generate_certs.sh
+    entrypoint: /bin/sh
+    volumes:
+      - ./containers/certs:/certs
+      - ./containers/generate_certs.sh:/generate_certs.sh:ro
+    restart: on-failure
+
   postgres:
     restart: unless-stopped
     shm_size: 128mb
@@ -27,12 +36,17 @@ services:
       context: .
       dockerfile: ./containers/api.Containerfile
     command: hypercorn --bind 0.0.0.0:8000 --certfile server.crt --keyfile server.key backend:app
+    volumes:
+      - ./containers/certs:/app/certs:ro
     ports:
       - "8000:8000"
     networks:
       - default
     depends_on:
-      - postgres
+      certs_generator:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
     develop:
       watch:
         - action: sync
@@ -48,19 +62,21 @@ services:
 
   envoy:
     restart: unless-stopped
-    command: envoy -c /etc/envoy/configs/dev.yaml --log-level info
-    build:
-      context: .
-      dockerfile: ./containers/envoy.Containerfile
+    image: envoyproxy/envoy:v1.36-latest
+    command: envoy -c /etc/envoy/configs/envoy.yaml --log-level info
     volumes:
       - ./containers/envoy:/etc/envoy/configs:ro
+      - ./containers/certs:/etc/envoy/certs:ro
     ports:
       - "8080:8080"
       - "9902:9902"
     networks:
       - default
     depends_on:
-      - api
+      certs_generator:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
 
   ory_kratos_migrate:
     image: oryd/kratos:v25.4.0
@@ -77,6 +93,8 @@ services:
     image: oryd/kratos:v25.4.0
     command: serve -c /etc/config/kratos/kratos.yaml --dev --watch-courier
     depends_on:
+      certs_generator:
+        condition: service_completed_successfully
       ory_kratos_migrate:
         condition: service_completed_successfully
       postgres:
@@ -85,6 +103,7 @@ services:
       - ./containers/ory/.env.kratos
     volumes:
       - ./containers/ory:/etc/config/kratos:ro
+      - ./containers/certs:/etc/kratos/certs:ro
     networks:
       - default
     ports:

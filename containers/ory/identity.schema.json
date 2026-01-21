@@ -10,7 +10,7 @@
         "email": {
           "type": "string",
           "format": "email",
-          "title": "E-Mail",
+          "title": "Email",
           "minLength": 3,
           "ory.sh/kratos": {
             "credentials": {
@@ -26,18 +26,30 @@
             }
           }
         },
-        "name": {
+        "consents": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
-            "first": {
-              "title": "First Name",
-              "type": "string"
+            "termsOfService": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "version": { "type": "string", "minLength": 1 },
+                "accepted_at": { "type": "string", "format": "date-time" }
+              },
+              "required": ["version", "accepted_at"]
             },
-            "last": {
-              "title": "Last Name",
-              "type": "string"
+            "privacyPolicy": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "version": { "type": "string", "minLength": 1 },
+                "accepted_at": { "type": "string", "format": "date-time" }
+              },
+              "required": ["version", "accepted_at"]
             }
-          }
+          },
+          "required": ["termsOfService", "privacyPolicy"]
         }
       },
       "required": ["email"],

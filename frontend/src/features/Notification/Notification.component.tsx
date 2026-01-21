@@ -8,36 +8,32 @@ import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 export const NotificationToasterId = "notifications";
 
 interface NotificationProps {
-  id: string | number;
   message: string;
   type: "success" | "error";
   onClick?: () => void;
-  closable?: boolean;
 }
 
 const Notification: React.FC<NotificationProps> = ({
-  id,
   message,
   type,
   onClick,
-  closable,
 }) => {
-  const clickable = !!(closable || onClick);
+  const clickable = !!onClick;
 
   let icon = null;
   let itemClass = "";
-  let linkClass = "";
+  let clickableClass = "";
 
   switch (type) {
     case "success":
       icon = <CircleCheck className="size-5 text-green-500" />;
       itemClass = "text-green-700 border-green-500";
-      linkClass = "cursor-pointer hover:bg-green-50";
+      clickableClass = "cursor-pointer hover:bg-green-50";
       break;
     case "error":
       icon = <CircleX className="size-5 text-red-500" />;
       itemClass = "text-red-700 border-red-500";
-      linkClass = "cursor-pointer hover:bg-red-50";
+      clickableClass = "cursor-pointer hover:bg-red-50";
       break;
   }
 
@@ -60,13 +56,9 @@ const Notification: React.FC<NotificationProps> = ({
       >
         {clickable ? (
           <div
-            className={linkClass}
+            className={clickableClass}
             onClick={(e) => {
               e.preventDefault();
-              onClick?.();
-              if (closable) {
-                toast.dismiss(id);
-              }
             }}
           >
             {body}
@@ -79,22 +71,41 @@ const Notification: React.FC<NotificationProps> = ({
   );
 };
 
+interface NotificationTracing {
+  error?: Error;
+  metadata?: Record<string, any>;
+}
+
+interface NotificationOptions extends Omit<NotificationProps, "id"> {
+  closable?: boolean;
+  tracing?: NotificationTracing;
+}
+
 export function notify({
   message,
   type = "success",
   onClick,
   closable = false,
-}: Omit<NotificationProps, "id">) {
+  tracing,
+}: NotificationOptions) {
+  if (tracing?.error) {
+    console.error("Notification Error:", tracing.error, tracing.metadata ?? {});
+  }
+
   return toast.custom(
-    (id) => (
-      <Notification
-        id={id}
-        message={message}
-        type={type}
-        onClick={onClick}
-        closable={closable}
-      />
-    ),
+    (id) => {
+      let onClickHandler: (() => void) | undefined = onClick;
+
+      if (closable) {
+        onClickHandler = () => {
+          onClick?.();
+          toast.dismiss(id);
+        };
+      }
+      return (
+        <Notification message={message} type={type} onClick={onClickHandler} />
+      );
+    },
     {
       toasterId: NotificationToasterId,
     },
